@@ -2,8 +2,19 @@ name: Check for Foods
 
 on:
   schedule:
-    - cron: '0 12 * * *'  # Runs at noon UTC daily
-  workflow_dispatch:  # Allows manual trigger
+    # Backups only: GitHub often runs these hours late. The main 6 AM trigger comes from cron-job.org.
+    - cron: '17 10 * * *'
+    - cron: '47 11 * * *'
+  workflow_dispatch:  # Manual trigger + cron-job.org trigger
+    inputs:
+      force:
+        description: 'Run even if today was already checked'
+        type: boolean
+        default: false
+
+concurrency:
+  group: food-check
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -30,6 +41,7 @@ jobs:
       - name: Check for foods
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          FORCE_RUN: ${{ inputs.force }}
         run: node check-churros-playwright.js
       
       - name: Commit results
