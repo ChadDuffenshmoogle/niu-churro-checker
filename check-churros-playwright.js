@@ -26,6 +26,13 @@ async function sendDiscordNotification(message) {
   const debug = [];
   let timeout;
   
+  // Test button: send one message and stop
+  if (process.env.TEST_MESSAGE === 'true') {
+    await sendDiscordNotification('🦐 Test message: the shrimp checker can reach Discord!');
+    console.log('Test message sent.');
+    return;
+  }
+  
   try {
     timeout = setTimeout(() => {
       debug.push('TIMEOUT: Aborting after 10 minutes');
