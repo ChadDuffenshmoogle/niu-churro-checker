@@ -11,6 +11,10 @@ on:
         description: 'Run even if today was already checked'
         type: boolean
         default: false
+      test:
+        description: 'Just send a test message to Discord'
+        type: boolean
+        default: false
 
 concurrency:
   group: food-check
@@ -42,6 +46,7 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           FORCE_RUN: ${{ inputs.force }}
+          TEST_MESSAGE: ${{ inputs.test }}
         run: node check-churros-playwright.js
       
       - name: Commit results
