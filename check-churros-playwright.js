@@ -37,16 +37,27 @@ async function sendDiscordNotification(message) {
       process.exit(1);
     }, 10 * 60 * 1000);
     
+    // Use NIU's time zone, not the server's (GitHub servers run on UTC)
+    const todayString = new Date().toLocaleDateString('en-US', {
+      timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+
+    // Skip if today was already checked (stops double messages when backup schedules also fire)
+    if (!process.env.FORCE_RUN || process.env.FORCE_RUN === 'false') {
+      try {
+        const last = JSON.parse(fs.readFileSync('food-result.json', 'utf8'));
+        if (last.dateChecked === todayString && !last.error) {
+          console.log(`Already checked ${todayString}. Skipping.`);
+          clearTimeout(timeout);
+          return;
+        }
+      } catch (e) { /* no previous result, keep going */ }
+    }
+
     debug.push('Starting browser...');
     const browser = await chromium.launch({ timeout: 60000 });
     const page = await browser.newPage();
-    
-    const today = new Date();
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 
-                   'July', 'August', 'September', 'October', 'November', 'December'];
-    const todayString = `${days[today.getDay()]}, ${months[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
-    
+
     debug.push(`Today is: ${todayString}`);
     debug.push(`Looking for: ${Object.keys(FOODS_CONFIG).join(', ')}`);
     
